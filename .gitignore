@@ -1,0 +1,17 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# 포터블 Python 패키지·빌드 산출물
+USB복붙용/
+py-embed.zip
+
+# 바로가기(.lnk)는 절대경로가 박혀 이식 불가
+*.lnk
+
+# 실제 회의록(개인·기밀)은 공개 저장소에 포함하지 않음
+minutes/*
+!minutes/.gitkeep
+raw/*
+!raw/.gitkeep

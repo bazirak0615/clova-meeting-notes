@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}회의록 정리{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <a class="logo" href="{{ url_for('index') }}">📋 회의록 정리</a>
+    <nav>
+      <a href="{{ url_for('index') }}">목록</a>
+      <a class="btn-new" href="{{ url_for('new') }}">+ 새 회의록</a>
+    </nav>
+  </header>
+  <main class="container">
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="footer">로컬 전용 · AI 요약 엔진: Claude Code</footer>
+</body>
+</html>

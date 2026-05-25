@@ -1,0 +1,5 @@
+Flask>=3.0
+markdown>=3.5
+python-docx>=1.1
+docx2pdf>=0.1.8
+comtypes>=1.4

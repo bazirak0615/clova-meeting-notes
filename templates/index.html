@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}회의록 목록{% endblock %}
+{% block content %}
+<form class="search" method="get" action="{{ url_for('index') }}">
+  <input type="text" name="q" value="{{ q }}" placeholder="제목·내용·참석자(이름/조직/직함) 검색…" autofocus>
+  {% if ym %}<input type="hidden" name="ym" value="{{ ym }}">{% endif %}
+  <button type="submit">검색</button>
+  {% if q or ym %}<a class="clear" href="{{ url_for('index') }}">초기화</a>{% endif %}
+</form>
+
+{% if years %}
+<div class="archive">
+  <a class="ym-chip {% if not ym %}active{% endif %}" href="{{ url_for('index', q=q) }}">전체 {{ total_all }}</a>
+  {% for year, mlist in years.items() %}
+  <span class="ym-year">{{ year }}</span>
+  {% for ymk, cnt in mlist %}
+  <a class="ym-chip {% if ym == ymk %}active{% endif %}" href="{{ url_for('index', q=q, ym=ymk) }}">{{ ymk[5:7] }}월 · {{ cnt }}</a>
+  {% endfor %}
+  {% endfor %}
+</div>
+{% endif %}
+
+{% if q or ym %}<p class="result-count">{% if ym %}<strong>{{ ym }}</strong> {% endif %}{% if q %}"{{ q }}" {% endif %}검색 결과 {{ total }}건</p>{% endif %}
+
+{% if grouped %}
+{% for mdate, group in grouped %}
+<section class="date-group">
+  <h2 class="date-head">📅 {{ mdate }}</h2>
+  <ul class="mlist">
+    {% for it in group %}
+    <li class="m-item">
+      <a class="m-link" href="{{ url_for('detail', folder=it.folder) }}">
+        <div class="m-main">
+          {% if it.time %}<span class="m-time">{{ it.time }}</span>{% endif %}
+          <span class="m-title">{{ it.title }}</span>
+        </div>
+        {% if it.participants %}
+        <div class="m-participants">
+          {% for p in it.participants[:4] %}
+          <span class="chip">{{ p.name }}{% if p.org %} · {{ p.org }}{% endif %}{% if p.title %} · {{ p.title }}{% endif %}</span>
+          {% endfor %}
+          {% if it.participants|length > 4 %}<span class="chip more">외 {{ it.participants|length - 4 }}명</span>{% endif %}
+        </div>
+        {% endif %}
+        <div class="m-badges">
+          {% if it.has_minutes %}<span class="badge ok">정리완료</span>
+          {% elif it.has_raw %}<span class="badge wait">정리대기</span>{% endif %}
+          {% if it.has_docx %}<span class="badge file">Word</span>{% endif %}
+          {% if it.has_pdf %}<span class="badge file">PDF</span>{% endif %}
+        </div>
+      </a>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endfor %}
+{% else %}
+<div class="empty">
+  {% if q %}"{{ q }}" 검색 결과가 없습니다.{% else %}아직 회의록이 없습니다. <a href="{{ url_for('new') }}">새 회의록</a>을 추가하세요.{% endif %}
+</div>
+{% endif %}
+{% endblock %}

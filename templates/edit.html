@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}회의록 수정{% endblock %}
+{% block content %}
+<h1 class="page-title">회의록 정보 수정</h1>
+<p class="hint">회의명·날짜를 바꾸면 보관 폴더 이름도 함께 바뀝니다. (원본 텍스트·정리본·Word/PDF는 그대로 유지)</p>
+
+<form class="new-form" method="post" action="{{ url_for('edit', folder=folder) }}">
+  <label>회의명 / 행사명
+    <input type="text" name="title" value="{{ meta.title or '' }}" required>
+  </label>
+
+  <div class="row">
+    <label>회의 일자
+      <input type="date" name="date" value="{{ meta.date or '' }}">
+    </label>
+    <label>시작 시간
+      <input type="time" name="time_start" value="{{ meta.time_start or '' }}">
+    </label>
+    <label>종료 시간
+      <input type="time" name="time_end" value="{{ meta.time_end or '' }}">
+    </label>
+  </div>
+
+  <div class="field-group">
+    <div class="field-head">
+      <span>참석자 <small>(이름 / 조직 / 직함)</small></span>
+      <button type="button" class="btn ghost sm" id="addP">+ 참석자 추가</button>
+    </div>
+    <div id="participants">
+      {% for p in meta.participants or [{}] %}
+      <div class="p-row">
+        <input type="text" name="p_name" value="{{ p.name or '' }}" placeholder="이름">
+        <input type="text" name="p_org" value="{{ p.org or '' }}" placeholder="조직">
+        <input type="text" name="p_title" value="{{ p.title or '' }}" placeholder="직함">
+        <button type="button" class="p-del" title="삭제">✕</button>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="form-actions">
+    <a class="btn ghost" href="{{ url_for('detail', folder=folder) }}">취소</a>
+    <button class="btn primary" type="submit">저장</button>
+  </div>
+</form>
+
+<script>
+  const list = document.getElementById('participants');
+  document.getElementById('addP').addEventListener('click', () => {
+    const row = document.createElement('div');
+    row.className = 'p-row';
+    row.innerHTML = '<input type="text" name="p_name" placeholder="이름">' +
+      '<input type="text" name="p_org" placeholder="조직">' +
+      '<input type="text" name="p_title" placeholder="직함">' +
+      '<button type="button" class="p-del" title="삭제">✕</button>';
+    list.appendChild(row);
+  });
+  list.addEventListener('click', (e) => {
+    if (e.target.classList.contains('p-del')) {
+      if (list.querySelectorAll('.p-row').length > 1) e.target.closest('.p-row').remove();
+      else e.target.closest('.p-row').querySelectorAll('input').forEach(i => i.value = '');
+    }
+  });
+</script>
+{% endblock %}

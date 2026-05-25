@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}{{ folder }}{% endblock %}
+{% block content %}
+<div class="detail-actions">
+  <a class="back" href="{{ url_for('index') }}">← 목록</a>
+  <div class="downloads">
+    {% if has_docx %}<a class="btn" href="{{ url_for('download', folder=folder, fmt='docx') }}">⬇ Word</a>{% endif %}
+    {% if has_pdf %}<a class="btn" href="{{ url_for('download', folder=folder, fmt='pdf') }}">⬇ PDF</a>{% endif %}
+    {% if html %}
+    <a class="btn ghost" href="{{ url_for('download', folder=folder, fmt='md') }}">⬇ MD</a>
+    <form class="inline" method="post" action="{{ url_for('regenerate', folder=folder) }}">
+      <button class="btn ghost" type="submit" title="minutes.md를 수정한 뒤 Word/PDF 다시 생성">↻ 재생성</button>
+    </form>
+    {% endif %}
+    <a class="btn ghost" href="{{ url_for('edit', folder=folder) }}">✎ 수정</a>
+    <form class="inline" method="post" action="{{ url_for('delete', folder=folder) }}"
+          onsubmit="return confirm('이 회의록을 삭제할까요?\n원본·정리본·Word/PDF가 모두 삭제되며 되돌릴 수 없습니다.');">
+      <button class="btn danger" type="submit">🗑 삭제</button>
+    </form>
+  </div>
+</div>
+
+{% if meta and (meta.date or meta.participants) %}
+<div class="meta-card">
+  {% if meta.date %}
+  <div class="meta-row">
+    <span class="meta-label">일시</span>
+    <span class="meta-val">{{ meta.date }}{% if meta.time_start %} {{ meta.time_start }}{% if meta.time_end %} ~ {{ meta.time_end }}{% endif %}{% endif %}</span>
+  </div>
+  {% endif %}
+  {% if meta.participants %}
+  <div class="meta-row">
+    <span class="meta-label">참석자</span>
+    <table class="participants-table">
+      <thead><tr><th>이름</th><th>조직</th><th>직함</th></tr></thead>
+      <tbody>
+        {% for p in meta.participants %}
+        <tr><td>{{ p.name or '-' }}</td><td>{{ p.org or '-' }}</td><td>{{ p.title or '-' }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+</div>
+{% endif %}
+
+{% if html %}
+<article class="minutes">{{ html|safe }}</article>
+
+<details class="repaste">
+  <summary>✍️ 정리본 다시 붙여넣기 / 수정</summary>
+  <p class="hint">Claude에서 다시 정리했거나 직접 고친 마크다운을 붙여넣고 저장하면 Word/PDF가 새로 생성됩니다.</p>
+  <form method="post" action="{{ url_for('save_minutes', folder=folder) }}">
+    <textarea name="minutes_md" rows="14" placeholder="# 회의명 …">{{ md_source }}</textarea>
+    <button class="btn primary" type="submit">💾 저장 &amp; Word/PDF 재생성</button>
+  </form>
+</details>
+{% else %}
+<div class="notice">
+  <h2>⏳ 아직 정리되지 않은 회의록입니다</h2>
+  <ol class="steps">
+    <li><b>① 정리 프롬프트 복사</b> → Claude Desktop 채팅에 붙여넣기
+      <button class="btn" type="button" id="copyPrompt">📋 정리 프롬프트 전체 복사</button>
+    </li>
+    <li><b>② Claude가 출력한 마크다운 결과를 복사</b> (맨 위 <code># 회의명</code> 부터 끝까지)</li>
+    <li><b>③ 아래에 붙여넣고 저장</b> → Word·PDF 자동 생성</li>
+  </ol>
+  <form method="post" action="{{ url_for('save_minutes', folder=folder) }}">
+    <textarea name="minutes_md" rows="14" placeholder="Claude Desktop이 정리해준 마크다운(# 회의명 …) 전체를 여기 붙여넣으세요" required></textarea>
+    <button class="btn primary" type="submit">💾 저장 &amp; Word/PDF 생성</button>
+  </form>
+  <p class="hint">※ Claude Code(터미널)를 쓰는 PC라면 그냥 <code>"{{ folder }} 회의록 정리해줘"</code> 라고만 해도 자동 정리됩니다.</p>
+</div>
+{% if raw_text %}
+<details class="raw">
+  <summary>📄 원본 텍스트 보기 ({{ raw_text|length }}자)</summary>
+  <pre>{{ raw_text }}</pre>
+</details>
+{% endif %}
+{% endif %}
+
+<textarea id="rawData" hidden>{{ raw_text }}</textarea>
+<textarea id="tmplData" hidden>{{ template_text }}</textarea>
+<script>
+  const copyBtn = document.getElementById('copyPrompt');
+  if (copyBtn) {
+    copyBtn.addEventListener('click', () => {
+      const raw = document.getElementById('rawData').value;
+      const tmpl = document.getElementById('tmplData').value;
+      const prompt =
+        '아래 [회의 원문]을 [템플릿] 양식에 맞춰 한국어 회의록으로 정리해줘.\n' +
+        '- 회의 유형(내부 의사결정형 / 외부 참가·네트워킹형)에 맞게 본문 구조를 적응시켜줘.\n' +
+        '- 흩어진 (Action Item)·[영업] 등은 맨 아래 액션 표로 통합해줘.\n' +
+        '- 결과는 코드블록 없이 마크다운 본문만 출력하고, 맨 위는 "# 회의명" 으로 시작해줘.\n\n' +
+        '[템플릿]\n' + tmpl + '\n\n[회의 원문]\n' + raw;
+      navigator.clipboard.writeText(prompt).then(() => {
+        copyBtn.textContent = '✓ 복사됨! Claude Desktop에 붙여넣으세요';
+        setTimeout(() => { copyBtn.textContent = '📋 정리 프롬프트 전체 복사'; }, 2500);
+      });
+    });
+  }
+</script>
+{% endblock %}

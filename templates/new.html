@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}새 회의록{% endblock %}
+{% block content %}
+<h1 class="page-title">새 회의록 추가</h1>
+<p class="hint">클로바에서 추출한 <strong>전체 텍스트</strong>를 붙여넣으세요. 저장 후 Claude에게 "정리해줘"라고 요청하면 회의록이 완성됩니다.</p>
+
+<form class="new-form" method="post" action="{{ url_for('new') }}">
+  <label>회의명 / 행사명
+    <input type="text" name="title" placeholder="예: 주간 팀 회의 / 2분기 기획 킥오프" required>
+  </label>
+
+  <div class="row">
+    <label>회의 일자
+      <input type="date" name="date" value="{{ today }}">
+    </label>
+    <label>시작 시간
+      <input type="time" name="time_start">
+    </label>
+    <label>종료 시간
+      <input type="time" name="time_end">
+    </label>
+  </div>
+
+  <div class="field-group">
+    <div class="field-head">
+      <span>참석자 <small>(이름 / 조직 / 직함)</small></span>
+      <button type="button" class="btn ghost sm" id="addP">+ 참석자 추가</button>
+    </div>
+    <div id="participants">
+      <div class="p-row">
+        <input type="text" name="p_name" placeholder="이름">
+        <input type="text" name="p_org" placeholder="조직">
+        <input type="text" name="p_title" placeholder="직함">
+        <button type="button" class="p-del" title="삭제">✕</button>
+      </div>
+    </div>
+  </div>
+
+  <label>클로바 전체 텍스트
+    <textarea name="raw_text" rows="16" placeholder="여기에 클로바 STT 전체 텍스트를 붙여넣으세요…" required></textarea>
+  </label>
+
+  <button class="btn primary" type="submit">저장</button>
+</form>
+
+<script>
+  const list = document.getElementById('participants');
+  document.getElementById('addP').addEventListener('click', () => {
+    const row = document.createElement('div');
+    row.className = 'p-row';
+    row.innerHTML = '<input type="text" name="p_name" placeholder="이름">' +
+      '<input type="text" name="p_org" placeholder="조직">' +
+      '<input type="text" name="p_title" placeholder="직함">' +
+      '<button type="button" class="p-del" title="삭제">✕</button>';
+    list.appendChild(row);
+  });
+  list.addEventListener('click', (e) => {
+    if (e.target.classList.contains('p-del')) {
+      if (list.querySelectorAll('.p-row').length > 1) e.target.closest('.p-row').remove();
+      else e.target.closest('.p-row').querySelectorAll('input').forEach(i => i.value = '');
+    }
+  });
+</script>
+{% endblock %}
